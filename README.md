@@ -42,6 +42,27 @@ docker save p1watch:latest | ssh pi@raspberrypi 'docker load'
 The Dockerfile cross-publishes (`--platform=$BUILDPLATFORM` + `-a $TARGETARCH`), so the SDK stage runs
 natively rather than under QEMU emulation.
 
+## Run on Windows without Docker
+
+Use this when Docker isn't an option (for example, hardware virtualization is disabled). It runs as a Windows service:
+it starts at boot without anyone logging in, and Windows restarts it after a crash.
+
+1. Publish a self-contained build (no .NET needed on the target PC):
+
+   ```bash
+   dotnet publish src/P1Watch/P1Watch.csproj -c Release -r win-x64 --self-contained \
+     -p:UseAppHost=true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o ../P1Watch-windows
+   cp deploy/windows/*.ps1 ../P1Watch-windows/
+   ```
+
+2. Copy `deploy/windows/appsettings.Production.example.json` to `../P1Watch-windows/appsettings.Production.json`
+   and fill it in. This file holds your secrets: don't commit it.
+3. Copy the folder to the target PC. In an **administrator** PowerShell inside it, run
+   `powershell -ExecutionPolicy Bypass -File .\install.ps1`. Run the same script again to update.
+
+The service runs as `LocalService` from `C:\Program Files\P1Watch`. Warnings and alerts go to Event Viewer →
+Windows Logs → Application (source `P1Watch`). To remove it, run `uninstall.ps1`.
+
 ## Configure
 
 All settings live in `appsettings.json` and can be overridden with environment variables in `.env`
