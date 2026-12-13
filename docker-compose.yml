@@ -1,0 +1,25 @@
+services:
+  p1watch:
+    image: p1watch:latest
+    # Builds for the machine running compose (x64 PC or arm64 Pi). To build a Pi image on a PC, see README.
+    build:
+      context: .
+    container_name: p1watch
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Europe/Stockholm
+    # Hardening: the app writes nothing to disk and needs no privileges.
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    cpus: 0.5
+    # Bridge networking can reach the LAN (192.168.0.23) via NAT; no ports are exposed.
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"   # protect the SD card
+        max-file: "3"
